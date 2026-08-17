@@ -12,21 +12,29 @@ export default function AdminLogin() {
     e.preventDefault();
     setError("");
 
-    const response = await fetch("/api/admin/login", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ password }),
-    });
+    try {
+      const response = await fetch("/api/admin/login", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ password }),
+      });
 
-    if (!response.ok) {
-      setError("Invalid password");
-      return;
+      const data = await response.json();
+
+      if (!response.ok) {
+        // Use the error message from the API response (e.g., "Too many login attempts. Try again later.") 
+        // or fall back to "Invalid password"
+        setError(data.error || "Invalid password");
+        return;
+      }
+
+      router.push("/admin");
+      router.refresh();
+    } catch {
+      setError("Something went wrong. Please try again.");
     }
-
-    router.push("/admin");
-    router.refresh();
   }
 
   return (

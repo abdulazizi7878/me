@@ -1,10 +1,40 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { createAdminToken } from "@/lib/admin-auth";
+import { adminLoginRateLimit } from "@/lib/rate-limit";
 
-export async function POST(request: Request) {
-  const { password } = await request.json();
+export async function POST(request: NextRequest) {
+  const ip =
+    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+    request.headers.get("x-real-ip") ||
+    "unknown";
 
-  if (!password || password !== process.env.ADMIN_PASSWORD) {
+  const { success, remaining, reset } =
+    await adminLoginRateLimit.limit(`admin-login:${ip}`);
+
+  if (!success) {
+    return NextResponse.json(
+      {
+        error: "Too many login attempts. Try again later.",
+      },
+      {
+        status: 429,
+        headers: {
+          "Retry-After": String(
+            Math.ceil((reset - Date.now()) / 1000)
+          ),
+          "X-RateLimit-Remaining": String(remaining),
+        },
+      }
+    );
+  }
+
+  const body = await request.json();
+  const password = body?.password;
+
+  if (
+    typeof password !== "string" ||
+    password !== process.env.ADMIN_PASSWORD
+  ) {
     return NextResponse.json(
       { error: "Invalid password" },
       { status: 401 }
