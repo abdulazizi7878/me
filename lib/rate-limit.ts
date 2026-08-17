@@ -8,3 +8,9 @@ export const adminLoginRateLimit = new Ratelimit({
   limiter: Ratelimit.slidingWindow(5, "15 m"),
   analytics: true,
 });
+
+export const messageRateLimit = new Ratelimit({
+  redis,
+  limiter: Ratelimit.slidingWindow(2, "30 m"),
+  analytics: true,
+});

@@ -5,8 +5,36 @@ import {
   getVisitorMessages,
 } from "../../../repositories/message.repository";
 
+import { messageRateLimit } from "../../../lib/rate-limit";
+
 export async function POST(request) {
   try {
+    const ip =
+      request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+      request.headers.get("x-real-ip") ||
+      "unknown";
+
+    const rateLimit = await messageRateLimit.limit(
+      `visitor-message:${ip}`
+    );
+
+    if (!rateLimit.success) {
+      return Response.json(
+        {
+          success: false,
+          message: "Too many messages. Please try again later.",
+        },
+        {
+          status: 429,
+          headers: {
+            "Retry-After": String(
+              Math.ceil((rateLimit.reset - Date.now()) / 1000)
+            ),
+          },
+        }
+      );
+    }
+
     const body = await request.json();
 
     const { name, message } = body;
