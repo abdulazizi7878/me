@@ -1,7 +1,8 @@
+import { cookies } from "next/headers";
 import { SignJWT, jwtVerify } from "jose";
 
 const secret = new TextEncoder().encode(
-  process.env.ADMIN_SESSION_SECRET!
+  process.env.ADMIN_SESSION_SECRET
 );
 
 export async function createAdminToken() {
@@ -22,4 +23,15 @@ export async function verifyAdminToken(token: string) {
   } catch {
     return false;
   }
+}
+
+export async function requireAdmin() {
+  const cookieStore = await cookies();
+  const token = cookieStore.get("admin_token")?.value;
+
+  if (!token) {
+    return false;
+  }
+
+  return await verifyAdminToken(token);
 }

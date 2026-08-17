@@ -3,6 +3,8 @@ import {
   updateProfileData,
 } from "../../../services/profile.service";
 
+import { requireAdmin } from "../../../lib/admin-auth";
+
 export async function GET() {
   try {
     const profile = await getProfileData();
@@ -26,6 +28,18 @@ export async function GET() {
 
 export async function PUT(request) {
   try {
+    const isAdmin = await requireAdmin();
+
+    if (!isAdmin) {
+      return Response.json(
+        {
+          success: false,
+          message: "Unauthorized",
+        },
+        { status: 401 }
+      );
+    }
+
     const body = await request.json();
 
     const profile = await updateProfileData(body);

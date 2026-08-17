@@ -4,6 +4,8 @@ import {
   getCurrentAvailability,
 } from "../../../services/availability.service";
 
+import { requireAdmin } from "../../../lib/admin-auth";
+
 export async function GET(request) {
   try {
     const { searchParams } = new URL(request.url);
@@ -40,6 +42,18 @@ export async function GET(request) {
 
 export async function PUT(request) {
   try {
+    const isAdmin = await requireAdmin();
+
+    if (!isAdmin) {
+      return Response.json(
+        {
+          success: false,
+          message: "Unauthorized",
+        },
+        { status: 401 }
+      );
+    }
+
     const body = await request.json();
 
     const availability = await updateAvailability(body);

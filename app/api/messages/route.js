@@ -5,6 +5,7 @@ import {
   getVisitorMessages,
 } from "../../../repositories/message.repository";
 
+import { requireAdmin } from "../../../lib/admin-auth";
 import { messageRateLimit } from "../../../lib/rate-limit";
 
 export async function POST(request) {
@@ -77,6 +78,18 @@ export async function POST(request) {
 
 export async function GET() {
   try {
+    const isAdmin = await requireAdmin();
+
+    if (!isAdmin) {
+      return Response.json(
+        {
+          success: false,
+          message: "Unauthorized",
+        },
+        { status: 401 }
+      );
+    }
+
     const messages = await getVisitorMessages();
 
     return Response.json({
